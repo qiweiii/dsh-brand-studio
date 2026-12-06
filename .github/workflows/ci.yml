@@ -23,7 +23,7 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          version: 12.5.1
+          version: 12.26.0
           run_install: false
       - name: Install the pinned development dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
