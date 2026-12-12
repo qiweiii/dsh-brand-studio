@@ -3,9 +3,27 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { SlotCore } from "@deepseek-ai/dsh-client-ui-slots";
+
+function loadClient(url, id, globals = {}) {
+  let registration;
+  const window = {
+    ...globals.window,
+    __ModuleLoader__: {
+      load: (value) => {
+        registration = value;
+      },
+    },
+  };
+  runInNewContext(readFileSync(url, "utf8"), { ...globals, window, console, queueMicrotask });
+  assert.equal(registration.id, id);
+  return registration.factory;
+}
 
 test("built client preserves official slots, applies branding, and releases its resources", () => {
+  const require = createRequire(import.meta.url);
+  // DSH 0.3 exposes SlotCore through the browser loader. The Node entry is host-only.
+  const slotsId = "@deepseek-ai/dsh-client-ui-slots";
+  const { SlotCore } = loadClient(require.resolve(`${slotsId}/client`), slotsId)(require);
   const core = new SlotCore();
   const official = () => null;
   const cleanup = [];
@@ -33,14 +51,8 @@ test("built client preserves official slots, applies branding, and releases its 
   for (const name of ["sidebar.brand.mark", "sidebar.brand.name"])
     core.register({ name }, official);
 
-  let registration;
   const window = {
     localStorage: storage,
-    __ModuleLoader__: {
-      load: (value) => {
-        registration = value;
-      },
-    },
     addEventListener: () => storageListenerCount++,
     removeEventListener: () => storageListenerCount--,
   };
@@ -49,19 +61,16 @@ test("built client preserves official slots, applies branding, and releases its 
     head: { append: () => styleCount++ },
     createElement: () => ({ dataset: {}, remove: () => styleCount-- }),
   };
-  runInNewContext(readFileSync(new URL("../lib/client.js", import.meta.url), "utf8"), {
+  const factory = loadClient(new URL("../lib/client.js", import.meta.url), "dsh-brand-studio", {
     window,
     document,
-    console,
     atob,
     MutationObserver: class {
       observe() {}
       disconnect() {}
     },
   });
-  assert.equal(registration.id, "dsh-brand-studio");
-  const require = createRequire(import.meta.url);
-  const client = registration.factory((id) => {
+  const client = factory((id) => {
     assert.ok(
       ["react", "react/jsx-runtime", "@deepseek-ai/dsh-client-ui-primitives"].includes(id),
       `Unexpected runtime import: ${id}`,
@@ -106,7 +115,16 @@ test("built client preserves official slots, applies branding, and releases its 
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKx8AAAAASUVORK5CYII=";
   save({ ...defaults, logo });
   assert.equal(core.entriesOfSlot("sidebar.brand.mark")[0].options.priority, -10);
-  assert.equal(core.entriesOfSlot("conversation.hero.brand.mark")[0].options.priority, -10);
+  const hero = core.entriesOfSlot("conversation.hero.brand.mark")[0];
+  assert.equal(hero.options.priority, -10);
+  const mark = hero.component({
+    size: 34,
+    useSettings: (select) => select(hooks.settings.getSnapshot()),
+  });
+  const image = mark.type(mark.props);
+  assert.equal(image.props.src, logo);
+  assert.equal(image.props.width, 34);
+  assert.equal(image.props.className, "dbs-mark");
   save(defaults);
   assert.equal(core.entriesOfSlot("conversation.hero.brand.mark").length, 0);
   assert.equal(core.entriesOfSlot("sidebar.brand.mark")[0].component, official);

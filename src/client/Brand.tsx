@@ -6,30 +6,22 @@ export interface BrandSourceProps {
   useSettings: SnapshotSelectorHook<BrandSettings>;
 }
 
-/** no runtime import needed. */
+/** Mirror the hero slot without importing the full conversation client. */
 declare module "@deepseek-ai/dsh-client-ui-slots" {
   interface SlotMap {
     "conversation.hero.brand.mark": {
       kind: "single";
       scope: "root";
-      owner: { size: number; className?: string };
+      owner: { size: number };
     };
   }
 }
 
-export function LogoImage({
-  settings,
-  size,
-  className = "",
-}: {
-  settings: BrandSettings;
-  size: number;
-  className?: string;
-}) {
+export function LogoImage({ settings, size }: { settings: BrandSettings; size: number }) {
   const edge = (size * settings.logoSize) / 24;
   return settings.logo ? (
     <img
-      className={`dbs-mark ${className}`}
+      className="dbs-mark"
       src={settings.logo}
       width={edge}
       height={edge}
@@ -37,7 +29,6 @@ export function LogoImage({
         width: edge,
         height: edge,
         borderRadius: (size * settings.logoRadius) / 24,
-        // The host's hero class uses overflow: visible for its animated SVG.
         // Uploaded images need clipping for rounded corners in Electron.
         overflow: "hidden",
       }}
@@ -47,18 +38,8 @@ export function LogoImage({
   ) : null;
 }
 
-export function BrandMark({
-  size,
-  className,
-  useSettings,
-}: BrandSourceProps & { size: number; className?: string }) {
-  return (
-    <LogoImage
-      settings={useSettings((settings) => settings)}
-      size={size}
-      {...(className ? { className } : {})}
-    />
-  );
+export function BrandMark({ size, useSettings }: BrandSourceProps & { size: number }) {
+  return <LogoImage settings={useSettings((settings) => settings)} size={size} />;
 }
 
 /** Crop the public artwork component, preserving its exact vector typography. */
