@@ -66,7 +66,7 @@ Desktop uses a separate profile. Its current installation flow rejects the local
 
 ## Distribution
 
-TypeScript, lint, 14 unit tests, the build, and the slot/lifecycle bundle test passed with DSH `0.3.0-rc.1`, Cordis `4.2.0`, and React `19.3.1`. The test loads the slot registry from its browser bundle and checks the new-chat logo with only the size supplied by DSH. Keep the UI primitives import at the package root for DSH 0.2 clients. DSH 0.3 resolves the same browser exports there and at `/client`. These checks do not establish visual or Desktop compatibility.
+TypeScript, lint, 14 unit tests, the build, and the slot/lifecycle bundle test passed with DSH `0.3.0-rc.4`, Cordis `4.2.1`, and React `19.3.1`. The test loads the slot registry from its browser bundle and checks the new-chat logo with only the size supplied by DSH. Keep the UI primitives import at the package root for DSH 0.2 clients. DSH 0.3 resolves the same browser exports there and at `/client`. These checks do not establish visual or Desktop compatibility.
 
 Commit reviewed `lib/` artifacts with a release so GitHub installations do not require a build. The `prepare` script only configures local Git hooks; there are no `postinstall` or automatic compilation hooks. Update the artifacts after source changes, and record the DSH release actually verified.
 

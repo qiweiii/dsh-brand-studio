@@ -1,4 +1,4 @@
-/** Host module IDs: imports and bundle contract verified against DSH 0.3.0-rc.1. */
+/** Host module IDs: imports and bundle contract verified against DSH 0.3.0-rc.4. */
 export const CLIENT_EXTERNALS = [
   "react",
   "react/jsx-runtime",
