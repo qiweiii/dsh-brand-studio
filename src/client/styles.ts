@@ -10,6 +10,14 @@ const CSS = `
 .dbs-official-badge svg { position: absolute; left: -103.348px; top: -5.5px; max-width: none; }
 .dbs-badge { display: inline-flex; align-items: center; height: 14px; box-sizing: border-box; padding: 0 3.5px; border-radius: 3px; corner-shape: round; font-family: var(--dsw-font-family, sans-serif); font-size: 10px; font-weight: 600; line-height: 14px; letter-spacing: 0; background: var(--dsw-alias-label-primary, #222); color: var(--dsw-alias-label-primary-inverted, #fff); white-space: nowrap; max-width: 100px; overflow: hidden; text-overflow: ellipsis; transform: translateY(.5px); }
 .dbs-badge-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; transform: translateY(-.5px); }
+.dbs-hero-override { display: contents; }
+/* The stock badge follows the DSH slot outlet, not the element rendered inside it. */
+span[data-slot="conversation.hero.headline"]:has(.dbs-hero-override) + span { display: none; }
+.dbs-hero-title { overflow-wrap: anywhere; }
+.dbs-hero-badge { align-self: flex-start; margin-top: 2px; padding: 1px 7px 0; border: .5px solid var(--dsw-alias-interactive-bg-hover); border-radius: 999px; corner-shape: round; background: var(--dsw-alias-state-business-tertiary); color: var(--dsw-alias-label-primary-bluish); font-family: var(--ds-font-family-code); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+.dbs-hero-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 20px; line-height: 26px; }
+.dbs-tab-preview { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.dbs-tab-preview img { flex: none; object-fit: contain; }
 .dbs-panel { color: var(--dsw-alias-label-primary); width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 24px; font-size: 13px; line-height: 20px; }
 .dbs-panel h2, .dbs-panel h3, .dbs-panel p { margin: 0; }
 .dbs-panel h2 { font-size: 18px; font-weight: 500; line-height: 26px; }
@@ -31,6 +39,7 @@ const CSS = `
 .dbs-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .dbs-panel [role=alert] { color: var(--dsw-alias-state-error-primary); }
 @media (max-width: 440px) { .dbs-grid { grid-template-columns: 1fr; gap: 12px; } }
+@media (max-width: 360px) { .dbs-hero-badge-row { flex-wrap: wrap; } .dbs-hero-badge-row > span { flex-basis: 100%; } }
 `;
 
 export function installStyles(): () => void {
