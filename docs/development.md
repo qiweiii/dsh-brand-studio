@@ -66,7 +66,11 @@ Desktop uses a separate profile. Its current installation flow rejects the local
 
 ## Distribution
 
-TypeScript, lint, 14 unit tests, the build, and the slot/lifecycle bundle test passed with DSH `0.3.0-rc.4`, Cordis `4.2.1`, and React `19.3.1`. The test loads the slot registry from its browser bundle and checks the new-chat logo with only the size supplied by DSH. Keep the UI primitives import at the package root for DSH 0.2 clients. DSH 0.3 resolves the same browser exports there and at `/client`. These checks do not establish visual or Desktop compatibility.
+TypeScript, lint, 14 unit tests, the build, and the slot/lifecycle bundle test passed with DSH `0.4.0-rc.1`, Cordis `4.3.0`, and React `19.3.1`. The test loads the slot registry from its browser bundle and checks the new-chat logo with only the size supplied by DSH. Keep the UI primitives import at the package root; DSH `0.4.0-rc.1` resolves the browser exports there from its platform module table. These checks do not establish visual or Desktop compatibility.
+
+The optional `@deepseek-ai/dsh` peer keeps its DSH 0.2 lower bound and now covers 0.4 release candidates. The title adapter accepts only known DSH product titles (including the localized `brand.localBuild` fallbacks) and leaves unknown `DSH_CLIENT_TITLE` values untouched. Later 0.4 releases remain unverified.
+
+The workspace retains its 48-hour `minimumReleaseAge` policy. Until the `0.4.0-rc.1` packages mature, a default `pnpm install` rejects the lockfile; the verification build used a transient `pnpm install --config.minimumReleaseAge=0` without changing `pnpm-workspace.yaml`.
 
 Commit reviewed `lib/` artifacts with a release so GitHub installations do not require a build. The `prepare` script only configures local Git hooks; there are no `postinstall` or automatic compilation hooks. Update the artifacts after source changes, and record the DSH release actually verified.
 

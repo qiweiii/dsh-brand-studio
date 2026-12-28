@@ -21,7 +21,7 @@ function loadClient(url, id, globals = {}) {
 
 test("built client preserves official slots, applies branding, and releases its resources", () => {
   const require = createRequire(import.meta.url);
-  // DSH 0.3 exposes SlotCore through the browser loader. The Node entry is host-only.
+  // DSH 0.4 RC1 exposes SlotCore through the browser loader. The Node entry is host-only.
   const slotsId = "@deepseek-ai/dsh-client-ui-slots";
   const { SlotCore } = loadClient(require.resolve(`${slotsId}/client`), slotsId)(require);
   const core = new SlotCore();
