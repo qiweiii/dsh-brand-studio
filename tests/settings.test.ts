@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_SETTINGS, decodeSettings, isStoredImage } from "../src/client/settings.ts";
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_SURFACES,
+  decodeSettings,
+  isStoredImage,
+} from "../src/client/settings.ts";
 import { BrandStore } from "../src/client/store.ts";
 
 test("untrusted saved settings cannot introduce URLs, control characters, or unsupported schemas", () => {
@@ -75,4 +80,47 @@ test("older saved settings retain title choice and migrate image mode and logo c
   assert.equal(decodeSettings({ ...DEFAULT_SETTINGS, logoSize: 999 }), null);
   assert.equal(decodeSettings({ ...DEFAULT_SETTINGS, logoRadius: -1 }), null);
   assert.equal(decodeSettings({ ...DEFAULT_SETTINGS, nameMode: "unknown" }), null);
+});
+
+test("external surface defaults affect only the active view and yield to saved settings", () => {
+  const legacy = JSON.stringify({ ...DEFAULT_SETTINGS, name: "Example" });
+  let stored = legacy;
+  const store = new BrandStore({
+    getItem: () => stored,
+    setItem: (_key, value) => {
+      stored = value;
+    },
+  });
+  const suggested = { heroTitle: "Set sail", heroBadge: "Ready", useLogoAsFavicon: true };
+  const release = store.registerSurfaceDefaults((value) =>
+    value.name === "Example" ? suggested : undefined,
+  );
+  assert.deepEqual(store.getSnapshot().surfaces, suggested);
+  assert.equal(store.getSavedSettings().surfaces, undefined);
+  assert.equal(stored, legacy);
+  const overrides = { ...DEFAULT_SURFACES, heroBadge: "" };
+  store.commit({ ...store.getSavedSettings(), surfaces: overrides });
+  assert.deepEqual(store.getSnapshot().surfaces, overrides);
+  release();
+  assert.deepEqual(store.getSnapshot().surfaces, overrides);
+  const second = store.registerSurfaceDefaults(() => suggested);
+  store.acceptExternal(legacy);
+  assert.deepEqual(store.getSnapshot().surfaces, suggested);
+  second();
+  assert.equal(store.getSnapshot().surfaces, undefined);
+});
+
+test("new settings preserve empty badges and reject malformed surface values", () => {
+  const decode = (surfaces: unknown) => decodeSettings({ ...DEFAULT_SETTINGS, surfaces });
+  assert.deepEqual(
+    decode({ ...DEFAULT_SURFACES, heroTitle: " A title ", heroBadge: "  " })?.surfaces,
+    {
+      heroTitle: "A title",
+      heroBadge: "",
+      useLogoAsFavicon: false,
+    },
+  );
+  assert.equal(decode({ ...DEFAULT_SURFACES, heroTitle: "a\nb" }), null);
+  assert.equal(decode({ ...DEFAULT_SURFACES, heroBadge: "a".repeat(25) }), null);
+  assert.equal(decode({ ...DEFAULT_SURFACES, useLogoAsFavicon: "yes" }), null);
 });

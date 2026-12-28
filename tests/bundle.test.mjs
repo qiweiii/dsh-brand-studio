@@ -21,13 +21,15 @@ function loadClient(url, id, globals = {}) {
 
 test("built client preserves official slots, applies branding, and releases its resources", () => {
   const require = createRequire(import.meta.url);
-  // DSH 0.3 exposes SlotCore through the browser loader. The Node entry is host-only.
+  // DSH 0.4 RC1 exposes SlotCore through the browser loader. The Node entry is host-only.
   const slotsId = "@deepseek-ai/dsh-client-ui-slots";
   const { SlotCore } = loadClient(require.resolve(`${slotsId}/client`), slotsId)(require);
   const core = new SlotCore();
   const official = () => null;
   const cleanup = [];
   let styleCount = 0;
+  let styleText = "";
+  const icons = new Set();
   let storageListenerCount = 0;
   let stored = null;
   const storage = {
@@ -43,6 +45,7 @@ test("built client preserves official slots, applies branding, and releases its 
         "sidebar.brand.mark": { kind: "single", scope: "root" },
         "sidebar.brand.name": { kind: "single", scope: "root" },
         "conversation.hero.brand.mark": { kind: "single", scope: "root" },
+        "conversation.hero.headline": { kind: "hoc", scope: "root", inline: true },
         "settings.section": { kind: "list", scope: "root" },
       },
     },
@@ -56,15 +59,42 @@ test("built client preserves official slots, applies branding, and releases its 
     addEventListener: () => storageListenerCount++,
     removeEventListener: () => storageListenerCount--,
   };
+  const darkMedia = "(prefers-color-scheme: dark)";
+  const stockMedia = new Map([["media", darkMedia]]);
+  const stockIcon = {
+    href: "http://localhost/favicon-dark.svg",
+    getAttribute: (key) => stockMedia.get(key) ?? null,
+    setAttribute: (key, value) => stockMedia.set(key, value),
+  };
   const document = {
     title: "DeepSeek Harness",
-    head: { append: () => styleCount++ },
-    createElement: () => ({ dataset: {}, remove: () => styleCount-- }),
+    baseURI: "http://localhost/",
+    head: {
+      append: (element) => {
+        if (element.rel === "icon") icons.add(element);
+        else {
+          styleCount++;
+          styleText = element.textContent;
+        }
+      },
+      querySelectorAll: () => [stockIcon],
+    },
+    createElement: (tag) => {
+      const element = {
+        dataset: {},
+        remove: () => {
+          if (tag === "link") icons.delete(element);
+          else styleCount--;
+        },
+      };
+      return element;
+    },
   };
   const factory = loadClient(new URL("../lib/client.js", import.meta.url), "dsh-brand-studio", {
     window,
     document,
     atob,
+    URL,
     MutationObserver: class {
       observe() {}
       disconnect() {}
@@ -98,6 +128,11 @@ test("built client preserves official slots, applies branding, and releases its 
     },
   });
   assert.equal(styleCount, 1);
+  assert.ok(
+    styleText.includes(
+      'span[data-slot="conversation.hero.headline"]:has(.dbs-hero-override) + span',
+    ),
+  );
   assert.equal(storageListenerCount, 1);
   assert.equal(core.entriesOfSlot("sidebar.brand.name")[0].component, official);
   const panel = core.entriesOfSlot("settings.section")[0];
@@ -125,14 +160,37 @@ test("built client preserves official slots, applies branding, and releases its 
   assert.equal(image.props.src, logo);
   assert.equal(image.props.width, 34);
   assert.equal(image.props.className, "dbs-mark");
+  const headline = core.entriesOfSlot("conversation.hero.headline")[0];
+  const useSettings = (select) => select(hooks.settings.getSnapshot());
+  assert.equal(
+    headline.component({ useSettings, children: "Official headline" }).props.children,
+    "Official headline",
+  );
+  const surfaces = { heroTitle: "向未知启航", heroBadge: "DSH", useLogoAsFavicon: true };
+  save({ ...defaults, logo, surfaces });
+  assert.equal([...icons][0].href, logo);
+  assert.equal(stockMedia.get("media"), "not all");
+  const custom = headline.component({ useSettings, children: "Official headline" });
+  assert.equal(custom.props.className, "dbs-hero-override");
+  assert.equal(custom.props.children[0].props.children, "向未知启航");
+  assert.equal(custom.props.children[1].props.children, "DSH");
+  save({ ...defaults, logo, surfaces: { ...surfaces, heroBadge: "" } });
+  const hidden = headline.component({ useSettings, children: "Official headline" });
+  assert.equal(hidden.props.className, "dbs-hero-override");
+  assert.equal(hidden.props.children[1], "");
   save(defaults);
+  assert.equal(icons.size, 0);
+  assert.equal(stockMedia.get("media"), darkMedia);
   assert.equal(core.entriesOfSlot("conversation.hero.brand.mark").length, 0);
   assert.equal(core.entriesOfSlot("sidebar.brand.mark")[0].component, official);
   assert.equal(core.entriesOfSlot("sidebar.brand.name")[0].component, official);
-  save({ ...defaults, name: "DSH" });
+  save({ ...defaults, name: "DSH", logo, surfaces });
   for (const dispose of cleanup.reverse()) dispose?.();
+  assert.equal(icons.size, 0);
+  assert.equal(stockMedia.get("media"), darkMedia);
   assert.equal(styleCount, 0);
   assert.equal(storageListenerCount, 0);
   assert.equal(core.entriesOfSlot("settings.section").length, 0);
+  assert.equal(core.entriesOfSlot("conversation.hero.headline").length, 0);
   assert.equal(core.entriesOfSlot("sidebar.brand.name")[0].component, official);
 });

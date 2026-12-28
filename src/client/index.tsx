@@ -3,8 +3,9 @@ import type {} from "@deepseek-ai/dsh-client-locale/client";
 import type {} from "@deepseek-ai/dsh-client-ui-renderer/client";
 import type {} from "@deepseek-ai/dsh-client-ui-settings/client";
 import type {} from "@deepseek-ai/dsh-client-ui-sidebar/client";
-import { BrandMark, BrandName } from "./Brand.tsx";
+import { BrandMark, BrandName, HeroHeadline } from "./Brand.tsx";
 import { BrandingPanel } from "./BrandingPanel.tsx";
+import { installFavicon } from "./favicon.ts";
 import { en, NS, zh } from "./locales.ts";
 import { browserStorage, STORAGE_KEY } from "./settings.ts";
 import { BrandStore } from "./store.ts";
@@ -28,6 +29,14 @@ export function apply(ctx: Context): void {
     return () => window.removeEventListener("storage", listener);
   }, "brand-studio: storage");
   ctx.effect(() => installTitle(store), "brand-studio: title");
+  ctx.effect(() => installFavicon(store), "brand-studio: favicon");
+
+  ctx.slots.inject("conversation.hero.headline", () =>
+    ctx.slots.register(
+      { name: "conversation.hero.headline", id: "dsh-brand-studio", order: -10, inject: face },
+      HeroHeadline,
+    ),
+  );
 
   for (const slot of ["sidebar.brand.mark", "conversation.hero.brand.mark"] as const)
     ctx.slots.inject(slot, () => {
@@ -101,6 +110,8 @@ export function apply(ctx: Context): void {
         inject: () => ({
           ...face(),
           save: (settings: import("./settings.ts").BrandSettings) => store.commit(settings),
+          getSavedSettings: store.getSavedSettings,
+          registerSurfaceDefaults: store.registerSurfaceDefaults.bind(store),
         }),
       },
       BrandingPanel,

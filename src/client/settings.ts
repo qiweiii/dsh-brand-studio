@@ -1,6 +1,24 @@
 export const STORAGE_KEY = "dsh-brand-studio/settings/v1";
 export const MAX_IMAGE_BYTES = 256 * 1024;
 export const MAX_IMAGE_EDGE = 512;
+export const HERO_TITLE_LIMIT = 64;
+export const HERO_BADGE_LIMIT = 24;
+
+export interface BrandSurfaces {
+  heroTitle: string | null;
+  heroBadge: string | null;
+  useLogoAsFavicon: boolean;
+}
+
+export const DEFAULT_SURFACES: Readonly<BrandSurfaces> = Object.freeze({
+  heroTitle: null,
+  heroBadge: null,
+  useLogoAsFavicon: false,
+});
+
+export function resolveSurfaces(settings: BrandSettings): Readonly<BrandSurfaces> {
+  return settings.surfaces ?? DEFAULT_SURFACES;
+}
 
 export interface BrandSettings {
   version: 1;
@@ -12,6 +30,7 @@ export interface BrandSettings {
   nameMode: "text" | "image";
   logoSize: number;
   logoRadius: number;
+  surfaces?: BrandSurfaces;
 }
 
 export const DEFAULT_SETTINGS: Readonly<BrandSettings> = Object.freeze({
@@ -79,6 +98,23 @@ export function decodeSettings(value: unknown): BrandSettings | null {
   if (!text(source.name, 64, false) || !text(source.badge, 24, true)) return null;
   if (source.logo !== null && !isStoredImage(source.logo)) return null;
   if (source.wordmark !== null && !isStoredImage(source.wordmark)) return null;
+  let surfaces: BrandSurfaces | undefined;
+  if (source.surfaces !== undefined) {
+    const fields = source.surfaces;
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) return null;
+    const { heroTitle, heroBadge, useLogoAsFavicon } = fields as Record<string, unknown>;
+    if (
+      !text(heroTitle, HERO_TITLE_LIMIT, false) ||
+      !text(heroBadge, HERO_BADGE_LIMIT, true) ||
+      typeof useLogoAsFavicon !== "boolean"
+    )
+      return null;
+    surfaces = {
+      heroTitle: typeof heroTitle === "string" ? heroTitle.trim() : null,
+      heroBadge: typeof heroBadge === "string" ? heroBadge.trim() : null,
+      useLogoAsFavicon,
+    };
+  }
   return {
     version: 1,
     name: typeof source.name === "string" ? source.name.trim() : null,
@@ -89,6 +125,7 @@ export function decodeSettings(value: unknown): BrandSettings | null {
     nameMode,
     logoSize,
     logoRadius,
+    ...(surfaces ? { surfaces } : {}),
   };
 }
 
@@ -101,7 +138,10 @@ export function equalSettings(a: BrandSettings, b: BrandSettings): boolean {
     a.nameMode === b.nameMode &&
     a.logoSize === b.logoSize &&
     a.logoRadius === b.logoRadius &&
-    a.customizeTitle === b.customizeTitle
+    a.customizeTitle === b.customizeTitle &&
+    a.surfaces?.heroTitle === b.surfaces?.heroTitle &&
+    a.surfaces?.heroBadge === b.surfaces?.heroBadge &&
+    a.surfaces?.useLogoAsFavicon === b.surfaces?.useLogoAsFavicon
   );
 }
 

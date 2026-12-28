@@ -7,10 +7,18 @@ import {
 } from "@deepseek-ai/dsh-client-ui-primitives";
 import type { PropsLocale } from "@deepseek-ai/dsh-client-ui-slots";
 import { useEffect, useId, useRef, useState } from "react";
-import { BrandLabel, type BrandSourceProps, LogoImage } from "./Brand.tsx";
+import { BrandLabel, type BrandSourceProps, HeroBadge, LogoImage } from "./Brand.tsx";
 import { normalizeImage } from "./images.ts";
 import type { BrandKey, NS } from "./locales.ts";
-import { type BrandSettings, DEFAULT_SETTINGS, equalSettings } from "./settings.ts";
+import {
+  type BrandSettings,
+  type BrandSurfaces,
+  DEFAULT_SETTINGS,
+  equalSettings,
+  HERO_BADGE_LIMIT,
+  HERO_TITLE_LIMIT,
+  resolveSurfaces,
+} from "./settings.ts";
 
 export interface PanelProps extends BrandSourceProps, PropsLocale<typeof NS> {
   save: (settings: BrandSettings) => BrandSettings;
@@ -29,6 +37,7 @@ export function BrandingPanel({ useSettings, save, t }: PanelProps) {
   const wordmarkInput = useRef<HTMLInputElement>(null);
   const dirty = !equalSettings(draft, saved);
   const conflict = saved !== base.current;
+  const surfaces = resolveSurfaces(draft);
 
   useEffect(
     () => () => {
@@ -38,6 +47,11 @@ export function BrandingPanel({ useSettings, save, t }: PanelProps) {
   );
   const edit = (patch: Partial<BrandSettings>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    setError(null);
+    setMessage(false);
+  };
+  const editSurfaces = (patch: Partial<BrandSurfaces>) => {
+    setDraft((current) => ({ ...current, surfaces: { ...resolveSurfaces(current), ...patch } }));
     setError(null);
     setMessage(false);
   };
@@ -67,7 +81,14 @@ export function BrandingPanel({ useSettings, save, t }: PanelProps) {
   };
   const apply = () => {
     try {
-      const next = save(draft);
+      const next = save(
+        draft.surfaces
+          ? {
+              ...draft,
+              surfaces: { ...draft.surfaces, heroTitle: draft.surfaces.heroTitle?.trim() || null },
+            }
+          : draft,
+      );
       base.current = next;
       setDraft(next);
       setError(null);
@@ -222,13 +243,77 @@ export function BrandingPanel({ useSettings, save, t }: PanelProps) {
           <small className="dbs-muted">{t("badgeHint")}</small>
         </div>
       </section>
+      <section className="dbs-group" aria-labelledby={`${id}-hero`}>
+        <h3 id={`${id}-hero`}>{t("hero")}</h3>
+        <div className="dbs-hero-preview">
+          {draft.logo ? <LogoImage settings={draft} size={34} /> : <FishLogo size={34} />}
+          <span className="dbs-hero-title">{surfaces.heroTitle ?? t("defaultHeroTitle")}</span>
+          {(surfaces.heroBadge ?? t("defaultHeroBadge")) && (
+            <HeroBadge>{surfaces.heroBadge ?? t("defaultHeroBadge")}</HeroBadge>
+          )}
+        </div>
+        <label className="dbs-field" htmlFor={`${id}-hero-title`}>
+          <span>{t("heroTitle")}</span>
+          <Input
+            id={`${id}-hero-title`}
+            maxLength={HERO_TITLE_LIMIT}
+            value={surfaces.heroTitle ?? ""}
+            placeholder={t("defaultHeroTitle")}
+            onChange={(event) => editSurfaces({ heroTitle: event.currentTarget.value || null })}
+          />
+          <small className="dbs-muted">{t("heroTitleHint")}</small>
+        </label>
+        <div className="dbs-field">
+          <label htmlFor={`${id}-hero-badge`}>{t("heroBadge")}</label>
+          <div className="dbs-row dbs-hero-badge-row">
+            <Input
+              id={`${id}-hero-badge`}
+              maxLength={HERO_BADGE_LIMIT}
+              value={surfaces.heroBadge ?? ""}
+              placeholder={t(surfaces.heroBadge === null ? "defaultHeroBadge" : "hiddenBadge")}
+              onChange={(event) => editSurfaces({ heroBadge: event.currentTarget.value })}
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={surfaces.heroBadge === ""}
+              onClick={() => editSurfaces({ heroBadge: "" })}
+            >
+              {t("hideBadge")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={surfaces.heroBadge === null}
+              onClick={() => editSurfaces({ heroBadge: null })}
+            >
+              {t("reset")}
+            </Button>
+          </div>
+        </div>
+      </section>
       <section className="dbs-group" aria-labelledby={`${id}-title`}>
         <h3 id={`${id}-title`}>{t("pageTitle")}</h3>
+        <div className="dbs-tab-preview">
+          {surfaces.useLogoAsFavicon && draft.logo ? (
+            <img src={draft.logo} width={16} height={16} alt="" />
+          ) : (
+            <FishLogo size={16} />
+          )}
+          <span>{(draft.customizeTitle && draft.name) || t("defaultTabTitle")}</span>
+        </div>
         <Checkbox
           checked={draft.customizeTitle}
           onChange={(customizeTitle) => edit({ customizeTitle })}
           label={t("title")}
         />
+        <Checkbox
+          checked={surfaces.useLogoAsFavicon}
+          disabled={!draft.logo}
+          onChange={(useLogoAsFavicon) => editSurfaces({ useLogoAsFavicon })}
+          label={t("useLogoAsFavicon")}
+        />
+        <small className="dbs-muted">{t("faviconHint")}</small>
       </section>
       {busy && <p role="status">{t("processing")}</p>}
       {conflict && <p role="alert">{t("conflict")}</p>}
@@ -246,7 +331,15 @@ export function BrandingPanel({ useSettings, save, t }: PanelProps) {
         <Button type="button" onClick={cancel}>
           {t("cancel")}
         </Button>
-        <Button type="button" disabled={busy} onClick={() => edit({ ...DEFAULT_SETTINGS })}>
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setDraft({ ...DEFAULT_SETTINGS });
+            setError(null);
+            setMessage(false);
+          }}
+        >
           {t("resetAll")}
         </Button>
       </div>

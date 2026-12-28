@@ -9,7 +9,7 @@
 
 A small community plugin for personalizing the branding inside **DeepSeek Harness Web, its PWA, and the desktop app's shared Web UI**, with a dedicated settings panel.
 
-Customize the brand name and badge, choose local logo and wordmark images, preview your changes, and optionally use your brand name in browser titles. Reset restores the official appearance. Desktop window titles follow the shared document title where the shell permits it. Settings stay on the current device and address; they are not synchronized between Web, Desktop, or your phone. Sidebar and new-chat logos use DSH's official UI slots.
+Customize the sidebar brand, new-chat headline and badge, and browser tab title and icon. Preview changes or reset to the official appearance. Desktop window titles follow the shared document title where the shell permits it. Settings stay on the current device and address; they are not synchronized between Web, Desktop, or your phone.
 
 This project targets in-app branding. It does not change installed application names, operating-system icons, native desktop menus, or the desktop welcome screen. It is not a theme or character-skin manager.
 
@@ -66,6 +66,10 @@ Open **Settings → Branding**, edit the name or badge, and choose your images. 
 Images are processed locally: PNG, JPEG, and static WebP up to 5 MB and 16 megapixels are accepted, then resized to at most 512 pixels per edge. SVG and animated images are rejected. Images and settings are never uploaded by this plugin.
 
 The brand label has **Text / Image** modes; switching modes preserves both choices. The logo also appears in the new-chat view, with adjustable size and rounding.
+
+On the standalone new-chat home in **DSH 0.4**, leave the headline empty to keep the default headline or account greeting. Edit, hide, or reset the home badge independently. Embedded views and owner-supplied headlines are unchanged. The tab icon can use your brand logo; turning it off or removing the logo restores the browser default.
+
+Brand Studio does not bundle theme presets. An external branding plugin can supply non-persistent defaults through the branding settings entry or use its `save` callback for a preset the user applies. Saved home and tab settings take precedence over external defaults.
 
 Page-title customization is enabled by default for new settings and preserves the current session name. Existing saved choices are kept; you can turn it off. Disable other branding/title plugins if they compete for the same area.
 
